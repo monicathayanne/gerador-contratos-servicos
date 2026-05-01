@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Portal CONTEC - Gerador de Contrato</title>
+    <style>
+        :root {
+            --contec-blue: #002D5A;
+            --contec-gold: #D4AF37;
+            --bg-light: #f0f4f7;
+        }
+
+        .btn-voltar {
+            display: flex; align-items: center; text-decoration: none;
+            color: #7a8a99; font-size: 11px; margin-bottom: 20px;
+            font-weight: bold; text-transform: uppercase; transition: color 0.2s;
+        }
+        .btn-voltar:hover { color: var(--contec-blue); }
+        .btn-voltar svg { margin-right: 5px; width: 14px; height: 14px; }
+
+        * { box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { margin: 0; display: flex; background-color: var(--bg-light); height: 100vh; }
+
+        .sidebar {
+            width: 380px; background: white; border-right: 1px solid #ddd;
+            padding: 20px; overflow-y: auto; box-shadow: 2px 0 5px rgba(0,0,0,0.05);
+        }
+
+        h3 { color: var(--contec-blue); font-size: 14px; border-bottom: 2px solid var(--contec-gold); padding-bottom: 5px; margin-top: 22px; text-transform: uppercase; }
+
+        .form-group { margin-bottom: 10px; }
+        label { display: block; font-size: 11px; font-weight: bold; color: #555; margin-bottom: 4px; text-transform: uppercase; }
+        input, select { width: 100%; padding: 7px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px; }
+
+        .check-group { background: #f9f9f9; padding: 10px; border-radius: 4px; border: 1px solid #eee; margin-bottom: 10px; }
+        .check-item { display: flex; align-items: flex-start; margin-bottom: 6px; font-size: 12px; cursor: pointer; color: #333; }
+        .check-item input { width: auto; margin-right: 8px; margin-top: 2px; }
+
+        .btn-gerar {
+            width: 100%; background: var(--contec-blue); color: white; border: none;
+            padding: 12px; border-radius: 4px; cursor: pointer; font-weight: bold; margin-top: 20px;
+        }
+
+        .preview-container { flex: 1; padding: 20px; overflow-y: auto; display: flex; justify-content: center; background: #525659; }
+        .folha-a4 {
+            width: 210mm; min-height: 297mm; background: white; 
+            /* Aumentei o espaçamento embaixo (40mm) para o rodapé não encostar no texto */
+            padding: 15mm; 
+            box-shadow: 0 0 15px rgba(0,0,0,0.3); font-size: 13px; 
+            line-height: 1.5; color: #000; text-align: justify;
+            position: relative; /* Necessário para posicionar a marca d'água e o rodapé */            
+            z-index: 1; /* Garante que o texto fique por cima da imagem */
+            -webkit-print-color-adjust: exact; /* Força o navegador a imprimir a imagem de fundo */
+            print-color-adjust: exact;
+        }
+
+        /* 1. Força o texto dos parágrafos e listas a ficarem justificados */
+        .folha-a4 p, .folha-a4 ul { 
+            text-align: justify; 
+        }
+
+        /* 2. Nova Marca D'água: Fixed faz ela repetir em todas as páginas na impressão */
+        .marca-dagua {
+            position: absolute; /* Mantém a posição fixa na folha */
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 60%; /* Ajuste o tamanho da logo aqui se precisar */
+            opacity: 0.08;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .rodape {
+            position: absolute; 
+            bottom: 2mm; /* Fixa no limite exato da página da impressora */
+            left: 0;
+            width: 100%;
+            text-align: center;
+            font-size: 11px;
+            color: #666;
+            padding-bottom: 15mm; /* Margem interna para não cortar na impressão */
+            background-color: white; /* Impede que qualquer linha passe por trás do texto do rodapé */
+            z-index: 10;
+        }
+
+        .contrato-titulo { text-align: center; font-weight: bold; margin-bottom: 25px; font-size: 16px; text-decoration: underline; }
+        .clausula-header { font-weight: bold; margin-top: 15px; display: block; }
+        
+        .assinaturas { margin-top: 50px; display: flex; justify-content: space-between; }
+        .linha-ass { width: 45%; border-top: 1px solid #000; text-align: center; padding-top: 5px; font-size: 11px; margin-top: 35px; }
+
+        @media print {
+            body, .preview-container { background: none; padding: 0; display: block; }
+            .sidebar { display: none; }
+            
+            /* Zera o padding do HTML para não somar com a margem da impressora */
+            .folha-a4 { box-shadow: none; margin: 0; width: 100%; border: none; padding: 0; }
+            
+            /* DEVOLVEMOS AS MARGENS PARA A IMPRESSORA */
+            @page { 
+                margin-top: 15mm;
+                margin-bottom: 15mm; /* Esta margem de 25mm é o "escudo" que impede o texto de invadir o rodapé */
+                margin-left: 15mm;
+                margin-right: 15mm;
+            } 
+            
+            .marca-dagua { position: fixed; }
+            
+            /* O position: fixed prende o rodapé no fundo. O bottom: 0 encosta ele no limite da margem */
+            .rodape { position: fixed; bottom: 0; padding-bottom: 5mm; background: white; z-index: 10; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="sidebar">
+    <a href="https://monicathayanne.github.io/portal-contec/" class="btn-voltar">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M10 19l-7-7m0 0l7-7m-7 7h18" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+        Voltar para o Portal
+    </a>
+
+    <div style="text-align: center; margin-bottom: 15px;">
+        <img src="logo.png" alt="CONTEC" style="max-width: 160px;"> 
+    </div>
+
+    <h3>1. Dados das Partes</h3>
+    <div class="form-group"><label>Razão Social Cliente</label><input type="text" id="inCliente" oninput="atualizar()"></div>
+    <div class="form-group"><label>CNPJ Cliente</label><input type="text" id="inDocCliente" oninput="mascaraCNPJ(this); atualizar()" placeholder="00.000.000/0000-00" maxlength="18"></div>
+    <div class="form-group"><label>Endereço Cliente</label><input type="text" id="inEndCliente" oninput="atualizar()"></div>
+    <div class="form-group"><label>Responsável (Nome)</label><input type="text" id="inRespCliente" oninput="atualizar()"></div>
+    <div class="form-group"><label>CPF Responsável (Cliente)</label><input type="text" id="inCpfRespCliente" oninput="mascaraCPF(this); atualizar()" placeholder="000.000.000-00" maxlength="14"></div>
+
+    <h3>2. Objeto (Serviços)</h3>
+    <div class="check-group">
+        <label class="check-item"><input type="checkbox" id="cContabil" checked onchange="atualizar()"> Escrituração Contábil</label>
+        <label class="check-item"><input type="checkbox" id="cFiscal" checked onchange="atualizar()"> Escrituração Fiscal</label>
+        <label class="check-item"><input type="checkbox" id="cDP" checked onchange="atualizar()"> Departamento Pessoal</label>
+    </div>
+
+    <h3>3. Honorários e Prazos</h3>
+    <div class="form-group"><label>Valor Mensal (R$)</label><input type="text" id="inValor" oninput="mascaraMoeda(this); atualizar()" placeholder="R$ 0,00"></div>
+    <div class="form-group"><label>Dia Vencimento</label><input type="number" id="inVenc" value="10" oninput="atualizar()"></div>
+    <div class="form-group"><label>Dia Limite Entrega Doctos</label><input type="number" id="inLimiteDoc" value="5" oninput="atualizar()"></div>
+
+    <h3>4. Opções de Cobrança (6.2)</h3>
+    <div class="check-group">
+        <label class="check-item"><input type="checkbox" id="cExtra" checked onchange="atualizar()"> a) Cobrança Extrajudicial</label>
+        <label class="check-item"><input type="checkbox" id="cProtesto" checked onchange="atualizar()"> b) Protesto em Cartório</label>
+        <label class="check-item"><input type="checkbox" id="cNegativ" checked onchange="atualizar()"> c) SPC/SERASA</label>
+    </div>
+
+    <h3>5. Local e Foro</h3>
+    <div class="form-group"><label>Cidade/UF Foro</label><input type="text" id="inForo" value="Baturité-CE" oninput="atualizar()"></div>
+    <div class="form-group"><label>Data do Contrato</label><input type="date" id="inData" oninput="atualizar()"></div>
+
+    <button class="btn-gerar" onclick="window.print()">GERAR CONTRATO (PDF)</button>
+</div>
+
+<div class="preview-container">
+    <div class="folha-a4" id="preview">
+        <img src="logo.png" class="marca-dagua" alt="Marca D'água">
+        <div class="contrato-titulo">CONTRATO DE PRESTAÇÃO DE SERVIÇOS CONTÁBEIS</div>
+
+        <p><span class="clausula-header">1. DAS PARTES</span>
+        <strong>CONTRATADA:</strong> <strong>CONTEC CONTABILIDADE TECNICA LTDA</strong>, CNPJ: <strong>01.115.964/0001-48</strong>, com sede na Travessa Marçal Aguiar, 543 - Centro - Baturité-CE, representada por <strong>CONCEBIDA MARIA DA SILVA ALVES</strong>, <strong>CPF 475.574.013-34</strong> <strong><span id="outCpfContec"></span></strong>.<br>
+        <strong>CONTRATANTE:</strong> <span id="outCliente"></span>, CNPJ <span id="outDocCliente"></span>, situada em <span id="outEndCliente"></span>, representada por <span id="outRespCliente"></span>, CPF <span id="outCpfRespCliente"></span>.</p>
+        
+        <p><span class="clausula-header">2. DO OBJETO</span>
+        O presente contrato tem por objeto a prestação de serviços profissionais nas seguintes áreas:</p>
+        <ul id="outServicos" style="margin-top: 0;"></ul>
+        <p><em>Parágrafo Único:</em> Todos os serviços extraordinários, não previstos no escopo acima, bem como atendimentos especiais, consultorias específicas, regularizações, defesas fiscais, auditorias ou demandas fora da rotina mensal, serão cobrados à parte, mediante prévia aprovação da CONTRATANTE.</p>
+
+        <p><span class="clausula-header">3. DOS HONORÁRIOS</span>
+        Pelos serviços acima descritos, a CONTRATANTE pagará à CONTRATADA o valor mensal de <strong><span id="outValor">R$ 0,00</span></strong>, com vencimento todo dia <strong><span id="outVenc">10</span></strong> de cada mês.<br>
+        <em>Parágrafo Primeiro:</em> O valor será reajustado anualmente com base no índice IGPM/FGV ou conforme salário mínimo vigente.<br>
+        <em>Parágrafo Segundo:</em> No mês de dezembro de cada ano, será cobrado o equivalente a 01 (um) Honorário Adicional de Encerramento, a ser pago até o dia 20 daquele mês devido ao aumento de volume de serviço do Encerramento do Balanço Patrimonial (para empresas que optarem pela escrituração contábil); Elaboração da Folha de 13º Salário: Processamento, cálculo e emissão de guias de INSS/FGTS sobre o 13º salário de todos os funcionários; Obrigações Acessórias Anuais: Preparação e entrega de declarações como DEFIS, ECD, ECF; e Inventário de Estoque: Assessoria e processamento dos dados do inventário anual.</p>
+
+        <p><span class="clausula-header">4. DAS OBRIGAÇÕES DO CLIENTE</span>
+        A CONTRATANTE obriga-se a fornecer mensalmente toda a documentação necessária para a execução dos serviços (notas fiscais, extratos bancários, comprovantes de despesas) até o dia <strong><span id="outLimiteDoc">5</span></strong> do mês subsequente.<br>
+        <strong>Nota:</strong> A CONTRATADA não se responsabiliza por multas decorrentes de atrasos na entrega de documentos por parte do cliente.<br>
+        <em>Parágrafo Único:</em> A CONTRATADA não se responsabilizará por qualquer ato inidôneo praticado pela CONTRATANTE.</p>
+
+        <p><span class="clausula-header">5. DA VIGÊNCIA E RESCISÃO</span>
+        O presente contrato tem prazo indeterminado. Qualquer uma das partes poderá rescindi-lo mediante aviso prévio de 30 (trinta) dias.</p>
+
+        <p><span class="clausula-header">6. DA IMPONTUALIDADE NO PAGAMENTO</span>
+        6.1. O não pagamento dos honorários na data sujeitará a CONTRATANTE à multa de 2% e juros de 1% ao mês.<br>
+        6.2. Decorrido o prazo de 30 dias de atraso, a CONTRATADA fica expressamente autorizada a:</p>
+        <div id="outCobrancas" style="padding-left: 20px;"></div>
+        <p>6.3. A inadimplência superior a 90 dias autoriza a CONTRATADA a suspender os serviços e rescindir o contrato por justa causa.</p>
+
+        <p><span class="clausula-header">7. DO FORO</span>
+        As partes elegem o foro da comarca de <span id="outForo">Baturité-CE</span> para dirimir quaisquer dúvidas.</p>
+
+        <p style="text-align: center; margin-top: 30px;"><span id="outDataFinal"></span></p>
+
+        <div class="assinaturas">
+            <div class="linha-ass"><strong>CONTEC CONTABILIDADE TECNICA LTDA</strong><br>CONTRATADA</div>
+            <div class="linha-ass"><strong id="outAssCliente"></strong><br>CONTRATANTE</div>
+        </div>
+
+         <div class="rodape">
+            <strong>CONTABILIDADE TECNICA LTDA - CNPJ: 01.115.964/0001-48 - Travessa Marçal Aguiar, 543 - Centro - Baturité-CE</strong>
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+    document.getElementById('inData').valueAsDate = new Date();
+
+    function mascaraMoeda(i) {
+        let v = i.value.replace(/\D/g,'');
+        v = (v/100).toFixed(2) + '';
+        v = v.replace(".", ",");
+        v = v.replace(/(\d)(\d{3})(\d{3}),/g, "$1.$2.$3,");
+        v = v.replace(/(\d)(\d{3}),/g, "$1.$2,");
+        i.value = v !== '0,00' ? 'R$ ' + v : '';
+    }
+
+    function mascaraCNPJ(i) {
+        let v = i.value.replace(/\D/g, ''); // Remove tudo que não for dígito
+        v = v.replace(/^(\d{2})(\d)/, '$1.$2'); // Ponto após os 2 primeiros
+        v = v.replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3'); // Ponto após os 3 próximos
+        v = v.replace(/\.(\d{3})(\d)/, '.$1/$2'); // Barra após os 3 próximos
+        v = v.replace(/(\d{4})(\d)/, '$1-$2'); // Traço antes dos 2 últimos
+        i.value = v;
+    }
+
+    function mascaraCPF(i) {
+        let v = i.value.replace(/\D/g, ''); // Remove tudo que não for dígito
+        v = v.replace(/(\d{3})(\d)/, '$1.$2');
+        v = v.replace(/(\d{3})(\d)/, '$1.$2');
+        v = v.replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+        i.value = v;
+    }
+
+    function atualizar() {
+        // Dados Partes
+        const cliente = document.getElementById('inCliente').value || "";
+        document.getElementById('outCliente').innerText = cliente;
+        document.getElementById('outAssCliente').innerText = cliente;
+        document.getElementById('outDocCliente').innerText = document.getElementById('inDocCliente').value || "";
+        document.getElementById('outEndCliente').innerText = document.getElementById('inEndCliente').value || "";
+        document.getElementById('outRespCliente').innerText = document.getElementById('inRespCliente').value || "";
+        document.getElementById('outCpfRespCliente').innerText = document.getElementById('inCpfRespCliente').value || "";
+
+        // Honorários e Prazos
+        document.getElementById('outValor').innerText = document.getElementById('inValor').value || "R$ 0,00";
+        document.getElementById('outVenc').innerText = document.getElementById('inVenc').value;
+        document.getElementById('outLimiteDoc').innerText = document.getElementById('inLimiteDoc').value;
+
+        // Objeto (Serviços)
+        const servs = document.getElementById('outServicos');
+        servs.innerHTML = "";
+        
+        if(document.getElementById('cContabil').checked) {
+            servs.innerHTML += "<li style='margin-bottom: 8px;'><strong>Escrituração Contábil:</strong> Compreende a execução de registros contábeis obrigatórios, em conformidade com a legislação vigente e as normas brasileiras de contabilidade, incluindo: classificação e contabilização de documentos; lançamentos contábeis; conciliações contábeis e bancárias; elaboração de balancetes mensais; elaboração do balanço patrimonial anual; elaboração das demonstrações contábeis (DRE, DMPL e, quando aplicável, DFC); encerramento de exercício contábil; e transmissão de obrigações acessórias contábeis, quando exigidas.</li>";
+        }
+        if(document.getElementById('cFiscal').checked) {
+            servs.innerHTML += "<li style='margin-bottom: 8px;'><strong>Escrituração Fiscal:</strong> Compreende a apuração e controle das obrigações tributárias da CONTRATANTE, conforme o regime tributário adotado, incluindo: escrituração de documentos fiscais de entrada, saída e serviços; apuração de tributos federais, estaduais e municipais; emissão de guias para recolhimento; entrega de obrigações acessórias fiscais (tais como SPED, DCTF, entre outras aplicáveis); controle de créditos tributários, quando cabível; e acompanhamento da legislação tributária pertinente.</li>";
+        }
+        if(document.getElementById('cDP').checked) {
+            servs.innerHTML += "<li style='margin-bottom: 8px;'><strong>Departamento Pessoal:</strong> Compreende a execução das rotinas trabalhistas e previdenciárias, incluindo: processamento da folha de pagamento; cálculo de encargos sociais e trabalhistas; admissões e demissões; elaboração de contratos de trabalho; controle de férias, 13º salário e afastamentos; envio de informações ao eSocial; emissão de guias trabalhistas e previdenciárias; e orientações básicas sobre a legislação trabalhista aplicável.</li>";
+        }
+
+        // Cobranças (6.2)
+        const cob = document.getElementById('outCobrancas');
+        cob.innerHTML = "";
+        if(document.getElementById('cExtra').checked) cob.innerHTML += "- Efetuar a cobrança extrajudicial por meio de empresa especializada ou advocacia;<br>";
+        if(document.getElementById('cProtesto').checked) cob.innerHTML += "- Realizar o apontamento do débito para protesto em Cartório de Títulos e Documentos;<br>";
+        if(document.getElementById('cNegativ').checked) cob.innerHTML += "- Proceder com a inclusão do CNPJ/CPF nos órgãos de proteção ao crédito (SPC/SERASA).<br>";
+
+        // Foro e Data
+        document.getElementById('outForo').innerText = document.getElementById('inForo').value;
+        const dt = new Date(document.getElementById('inData').value + "T12:00:00");
+        const cidade = document.getElementById('inForo').value.split('-')[0];
+        document.getElementById('outDataFinal').innerText = `${cidade}, ${dt.toLocaleDateString('pt-br', {day:'2-digit', month:'long', year:'numeric'})}`;
+    }
+
+    atualizar();
+</script>
+</body>
+</html>
